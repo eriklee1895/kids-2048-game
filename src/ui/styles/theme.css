@@ -263,8 +263,32 @@ body {
    GPU Motion & Preview Animations
    ============================================================ */
 .tile-position-wrapper {
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 145ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.tile-position-wrapper.tile-dragging {
+  transition: none !important;
+}
+
+.tile-merge-ghost {
+  animation: candy-merge-glide 130ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes candy-merge-glide {
+  0% {
+    transform: translate3d(var(--from-x), var(--from-y), 0);
+    opacity: 1;
+  }
+  80% {
+    transform: translate3d(var(--to-x), var(--to-y), 0);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--to-x), var(--to-y), 0);
+    opacity: 0;
+  }
 }
 
 .tile-anim-new {
@@ -272,7 +296,7 @@ body {
 }
 
 .tile-anim-merge {
-  animation: candy-merge-jelly 230ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: candy-merge-jelly 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes candy-pop-in {
@@ -384,6 +408,7 @@ body {
 /* Reduced motion accessibility */
 @media (prefers-reduced-motion: reduce) {
   .tile-position-wrapper,
+  .tile-merge-ghost,
   .tile-anim-new,
   .tile-anim-merge,
   .formula-bubble-float,

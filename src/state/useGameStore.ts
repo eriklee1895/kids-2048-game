@@ -29,6 +29,7 @@ import type {
   GameStatus,
   MergeEvent,
   MoveSimulation,
+  MoveTransition,
   ThemeMode,
   Tile,
 } from '../engine/types';
@@ -77,6 +78,8 @@ export interface GameStoreState {
   moveCount: number;
   status: GameStatus;
   lastMerges: MergeEvent[];
+  lastMergeTransitions: MoveTransition[];
+  moveNonce: number;
   formulaBubbles: FormulaBubble[];
   bubbleCounter: number;
 
@@ -162,6 +165,7 @@ function createFreshFreePlay(difficultyId: DifficultyId, settings: GameSettings)
     moveCount: 0,
     status: 'playing' as GameStatus,
     lastMerges: [] as MergeEvent[],
+    lastMergeTransitions: [] as MoveTransition[],
     formulaBubbles: [] as FormulaBubble[],
     history: [] as BoardSnapshot[],
     assisted: false,
@@ -208,6 +212,7 @@ const initialBoard = createFreshFreePlay(
 
 export const useGameStore = create<GameStoreState>((set, get) => ({
   ...initialBoard,
+  moveNonce: 0,
   bubbleCounter: 1,
   newlyUnlockedBadges: [],
   invalidMoveShakeNonce: 0,
@@ -473,6 +478,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       moveCount: nextMoveCount,
       status: nextStatus,
       lastMerges: sim.merges,
+      lastMergeTransitions: sim.transitions.filter((tr) => tr.willMerge),
+      moveNonce: state.moveNonce + 1,
       formulaBubbles,
       bubbleCounter,
       history: nextHistory,
@@ -520,6 +527,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       assisted: true,
       usedUndoThisRun: true,
       lastMerges: [],
+      lastMergeTransitions: [],
       formulaBubbles: [],
       previewDirection: null,
       previewSimulation: null,
@@ -569,6 +577,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       moveCount: 0,
       status: 'playing',
       lastMerges: [],
+      lastMergeTransitions: [],
       formulaBubbles: [],
       history: [],
       assisted: false,

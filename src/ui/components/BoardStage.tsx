@@ -1,8 +1,8 @@
 import { Crown, Sparkles } from 'lucide-react';
-import { useRef } from 'react';
-import { getAnchorCoord, getMaxTileValue } from '../../engine/board';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { getAnchorCoord, getMaxTileValue, simulateMove } from '../../engine/board';
 import { getDessertTier } from '../../engine/presets';
-import type { Direction } from '../../engine/types';
+import type { Direction, MoveTransition } from '../../engine/types';
 import { useGameStore } from '../../state/useGameStore';
 
 function getTileTierClass(value: number): string {
@@ -10,18 +10,58 @@ function getTileTierClass(value: number): string {
   return 'tile-tier-legend';
 }
 
+interface DragFeedbackState {
+  direction: Direction;
+  progress: number; // 0..0.72 elastic follow progress along movable delta
+  blockedOffsetPx: { x: number; y: number };
+  tileDeltas: Map<number, { dRow: number; dCol: number }>;
+  canCommit: boolean;
+}
+
+const DRAG_ENGAGE_PX = 6;
+const DRAG_PREVIEW_PX = 16;
+const DRAG_COMMIT_PX = 34;
+
 export function BoardStage() {
   const size = useGameStore((s) => s.size);
   const tiles = useGameStore((s) => s.tiles);
   const settings = useGameStore((s) => s.settings);
   const activeDojoPuzzle = useGameStore((s) => s.activeDojoPuzzle);
   const previewSimulation = useGameStore((s) => s.previewSimulation);
+  const lastMergeTransitions = useGameStore((s) => s.lastMergeTransitions);
+  const moveNonce = useGameStore((s) => s.moveNonce);
   const formulaBubbles = useGameStore((s) => s.formulaBubbles);
   const coach = useGameStore((s) => s.coach);
   const invalidMoveShakeNonce = useGameStore((s) => s.invalidMoveShakeNonce);
   const move = useGameStore((s) => s.move);
+  const setPreviewDirection = useGameStore((s) => s.setPreviewDirection);
 
-  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const trayRef = useRef<HTMLDivElement | null>(null);
+  const pointerStartRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    previewActivated: boolean;
+  } | null>(null);
+
+  const [dragState, setDragState] = useState<DragFeedbackState | null>(null);
+  const [mergeGhosts, setMergeGhosts] = useState<{
+    nonce: number;
+    items: MoveTransition[];
+  } | null>(null);
+
+  // Play brief 135ms colliding-tile glide layer whenever tiles merge
+  useEffect(() => {
+    if (moveNonce === 0 || lastMergeTransitions.length === 0) {
+      setMergeGhosts(null);
+      return;
+    }
+    setMergeGhosts({ nonce: moveNonce, items: lastMergeTransitions });
+    const timer = window.setTimeout(() => {
+      setMergeGhosts((curr) => (curr?.nonce === moveNonce ? null : curr));
+    }, 145);
+    return () => window.clearTimeout(timer);
+  }, [moveNonce, lastMergeTransitions]);
 
   const isKids = settings.experienceMode === 'kids';
   const anchorCorner = activeDojoPuzzle?.anchorCorner ?? settings.anchorCorner;
@@ -38,22 +78,118 @@ export function BoardStage() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    pointerStartRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      previewActivated: false,
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without active pointer capture support
+    }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const start = pointerStartRef.current;
-    pointerStartRef.current = null;
-    if (!start) return;
+    if (!start || start.id !== e.pointerId) return;
+
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     const absX = Math.abs(dx);
     const absY = Math.abs(dy);
-    const threshold = 28;
-    if (Math.max(absX, absY) < threshold) return;
+    const dist = Math.max(absX, absY);
 
-    const dir: Direction = absX > absY ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-    move(dir);
+    if (dist < DRAG_ENGAGE_PX) {
+      if (dragState !== null) setDragState(null);
+      if (start.previewActivated && coach?.stage !== 'reveal') {
+        start.previewActivated = false;
+        setPreviewDirection(null);
+      }
+      return;
+    }
+
+    const dir: Direction = absX >= absY ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+
+    const trayWidth = trayRef.current?.clientWidth || 360;
+    const cellPx = trayWidth / size;
+    const sim = simulateMove(tiles, size, dir, anchorCorner);
+
+    // Live Ghost Preview while dragging when Kids Mode preview is enabled
+    if (dist >= DRAG_PREVIEW_PX && isKids && settings.previewEnabled) {
+      start.previewActivated = true;
+      setPreviewDirection(dir);
+    } else if (dist < DRAG_PREVIEW_PX && start.previewActivated && coach?.stage !== 'reveal') {
+      start.previewActivated = false;
+      setPreviewDirection(null);
+    }
+
+    if (sim.changed) {
+      // Smooth elastic progress (0..0.72) along each movable tile's real slide vector
+      const progress = Math.min(0.72, 1 - Math.exp(-dist / (cellPx * 1.05)));
+      const tileDeltas = new Map<number, { dRow: number; dCol: number }>();
+      for (const tr of sim.transitions) {
+        const dRow = tr.toRow - tr.fromRow;
+        const dCol = tr.toCol - tr.fromCol;
+        if (dRow !== 0 || dCol !== 0) {
+          tileDeltas.set(tr.tileId, { dRow, dCol });
+        }
+      }
+      setDragState({
+        direction: dir,
+        progress,
+        blockedOffsetPx: { x: 0, y: 0 },
+        tileDeltas,
+        canCommit: dist >= DRAG_COMMIT_PX,
+      });
+    } else {
+      // Gentle rubber-band wall resistance (max 6px) when direction is blocked
+      const nudge = Math.min(6, dist * 0.14);
+      const blockedOffsetPx =
+        dir === 'left'
+          ? { x: -nudge, y: 0 }
+          : dir === 'right'
+            ? { x: nudge, y: 0 }
+            : dir === 'up'
+              ? { x: 0, y: -nudge }
+              : { x: 0, y: nudge };
+      setDragState({
+        direction: dir,
+        progress: 0,
+        blockedOffsetPx,
+        tileDeltas: new Map(),
+        canCommit: false,
+      });
+    }
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+    pointerStartRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors on synthetic events
+    }
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const dist = Math.max(absX, absY);
+
+    setDragState(null);
+
+    if (!cancelled && dist >= DRAG_COMMIT_PX) {
+      const dir: Direction = absX >= absY ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+      move(dir);
+    } else if (start.previewActivated && coach?.stage !== 'reveal') {
+      setPreviewDirection(null);
+    }
   };
 
   const showPreview = Boolean(previewSimulation?.changed);
@@ -61,17 +197,24 @@ export function BoardStage() {
   return (
     <div className="w-full max-w-[360px] sm:max-w-[408px] mx-auto select-none">
       <div
+        ref={trayRef}
         key={invalidMoveShakeNonce > 0 ? `tray-${invalidMoveShakeNonce}` : 'tray-base'}
         onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          pointerStartRef.current = null;
-        }}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => finishDrag(e, false)}
+        onPointerCancel={(e) => finishDrag(e, true)}
         role="application"
         aria-label={`${size}×${size} 魔法甜点屋 2048 烤盘`}
-        className={`bakery-tray relative w-full aspect-square rounded-[26px] p-2 sm:p-2.5 touch-none ${
+        className={`bakery-tray relative w-full aspect-square rounded-[26px] p-2 sm:p-2.5 touch-none cursor-grab active:cursor-grabbing ${
           invalidMoveShakeNonce > 0 ? 'tray-bump-anim' : ''
         }`}
+        style={
+          dragState && (dragState.blockedOffsetPx.x !== 0 || dragState.blockedOffsetPx.y !== 0)
+            ? {
+                transform: `translate3d(${dragState.blockedOffsetPx.x}px, ${dragState.blockedOffsetPx.y}px, 0)`,
+              }
+            : undefined
+        }
       >
         <div className="relative w-full h-full">
           {/* Layer 1: Background Sugar Slots + Royal Throne Watermark */}
@@ -121,7 +264,58 @@ export function BoardStage() {
             })}
           </div>
 
-          {/* Layer 2: GPU-Positioned Storybook Candy Tiles */}
+          {/* Layer 1.5: Brief Colliding Source Tiles Gliding Into Merge Destination */}
+          {mergeGhosts && (
+            <div className="absolute inset-0 pointer-events-none z-[9]" aria-hidden="true">
+              {mergeGhosts.items.map((tr) => {
+                const tier = getDessertTier(tr.value);
+                const glideStyle = {
+                  width: `${cellPct}%`,
+                  height: `${cellPct}%`,
+                  '--from-x': `${tr.fromCol * 100}%`,
+                  '--from-y': `${tr.fromRow * 100}%`,
+                  '--to-x': `${tr.toCol * 100}%`,
+                  '--to-y': `${tr.toRow * 100}%`,
+                } as CSSProperties;
+
+                return (
+                  <div
+                    key={`ghost-${mergeGhosts.nonce}-${tr.tileId}`}
+                    className={`tile-merge-ghost absolute top-0 left-0 ${padClass}`}
+                    style={glideStyle}
+                  >
+                    <div
+                      className={`candy-tile ${getTileTierClass(tr.value)} w-full h-full flex flex-col items-center justify-between pt-1 pb-1.5 px-1`}
+                    >
+                      {isKids ? (
+                        <>
+                          <div className="flex-1 w-full flex items-center justify-center min-h-0 pt-0.5">
+                            <img
+                              src={tier.assetPath}
+                              alt=""
+                              className="w-[74%] h-[74%] max-h-full object-contain"
+                              draggable={false}
+                            />
+                          </div>
+                          <div className="tile-number-pill rounded-full px-2 py-0.5 font-black tabular-nums leading-none text-xs sm:text-sm">
+                            {tr.value}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <span className="tile-number-pill rounded-2xl px-3 py-1.5 font-black tabular-nums leading-none text-xl">
+                            {tr.value}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Layer 2: GPU-Positioned Storybook Candy Tiles (with Live Follow-Finger Drag) */}
           <div className="absolute inset-0 pointer-events-none">
             {tiles.map((tile) => {
               const tier = getDessertTier(tile.value);
@@ -130,18 +324,28 @@ export function BoardStage() {
               const isFocused = focusKeySet.has(`${tile.row},${tile.col}`);
               const dimForSpotlight = isSpotlightActive && !isFocused;
 
+              const dragDelta = dragState?.tileDeltas.get(tile.id);
+              const visualCol = dragDelta
+                ? tile.col + dragDelta.dCol * (dragState?.progress ?? 0)
+                : tile.col;
+              const visualRow = dragDelta
+                ? tile.row + dragDelta.dRow * (dragState?.progress ?? 0)
+                : tile.row;
+
               return (
                 <div
                   key={tile.id}
                   data-tile-value={tile.value}
                   data-tile-pos={`${tile.row}-${tile.col}`}
-                  className={`tile-position-wrapper absolute top-0 left-0 ${padClass}`}
+                  className={`tile-position-wrapper absolute top-0 left-0 ${padClass} ${
+                    dragState ? 'tile-dragging' : ''
+                  }`}
                   style={{
                     width: `${cellPct}%`,
                     height: `${cellPct}%`,
-                    transform: `translate3d(${tile.col * 100}%, ${tile.row * 100}%, 0)`,
+                    transform: `translate3d(${visualCol * 100}%, ${visualRow * 100}%, 0)`,
                     opacity: dimForSpotlight ? 0.5 : 1,
-                    zIndex: isFocused ? 18 : tile.mergedFrom ? 12 : 10,
+                    zIndex: isFocused ? 18 : dragDelta ? 15 : tile.mergedFrom ? 12 : 10,
                   }}
                 >
                   <div
