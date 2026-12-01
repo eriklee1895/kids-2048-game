@@ -10,6 +10,28 @@ function getTileTierClass(value: number): string {
   return 'tile-tier-legend';
 }
 
+function getKidsNumberSizeClass(size: 3 | 4, value: number): string {
+  if (size === 3) {
+    if (value >= 1000) return 'text-[26px] sm:text-[30px]';
+    if (value >= 100) return 'text-[30px] sm:text-[36px]';
+    return 'text-[36px] sm:text-[42px]';
+  }
+  if (value >= 1000) return 'text-[19px] sm:text-[22px]';
+  if (value >= 100) return 'text-[23px] sm:text-[26px]';
+  return 'text-[26px] sm:text-[32px]';
+}
+
+function getStandardNumberSizeClass(size: 3 | 4, value: number): string {
+  if (size === 3) {
+    if (value >= 1000) return 'text-[34px] sm:text-[40px]';
+    if (value >= 100) return 'text-[42px] sm:text-[48px]';
+    return 'text-[52px] sm:text-[58px]';
+  }
+  if (value >= 1000) return 'text-[24px] sm:text-[28px]';
+  if (value >= 100) return 'text-[30px] sm:text-[35px]';
+  return 'text-[38px] sm:text-[44px]';
+}
+
 interface DragFeedbackState {
   direction: Direction;
   progress: number; // 0..0.72 elastic follow progress along movable delta
@@ -285,28 +307,28 @@ export function BoardStage() {
                     style={glideStyle}
                   >
                     <div
-                      className={`candy-tile ${getTileTierClass(tr.value)} w-full h-full flex flex-col items-center justify-between pt-1 pb-1.5 px-1`}
+                      className={`candy-tile ${getTileTierClass(tr.value)} w-full h-full flex flex-col items-center justify-center gap-0.5 px-1`}
                     >
                       {isKids ? (
                         <>
-                          <div className="flex-1 w-full flex items-center justify-center min-h-0 pt-0.5">
-                            <img
-                              src={tier.assetPath}
-                              alt=""
-                              className="w-[74%] h-[74%] max-h-full object-contain"
-                              draggable={false}
-                            />
-                          </div>
-                          <div className="tile-number-pill rounded-full px-2 py-0.5 font-black tabular-nums leading-none text-xs sm:text-sm">
-                            {tr.value}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <span className="tile-number-pill rounded-2xl px-3 py-1.5 font-black tabular-nums leading-none text-xl">
+                          <img
+                            src={tier.assetPath}
+                            alt=""
+                            className="w-[46%] h-[46%] object-contain shrink-0"
+                            draggable={false}
+                          />
+                          <span
+                            className={`tile-num-text font-black tabular-nums ${getKidsNumberSizeClass(size, tr.value)}`}
+                          >
                             {tr.value}
                           </span>
-                        </div>
+                        </>
+                      ) : (
+                        <span
+                          className={`tile-num-text font-black tabular-nums ${getStandardNumberSizeClass(size, tr.value)}`}
+                        >
+                          {tr.value}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -349,16 +371,16 @@ export function BoardStage() {
                   }}
                 >
                   <div
-                    className={`candy-tile ${getTileTierClass(tile.value)} w-full h-full flex flex-col items-center justify-between pt-1 pb-1.5 px-1 ${
-                      tile.isNew ? 'tile-anim-new' : ''
-                    } ${tile.mergedFrom ? 'tile-anim-merge' : ''} ${
-                      isFocused ? 'coach-spotlight-ring' : ''
-                    }`}
+                    className={`candy-tile ${getTileTierClass(tile.value)} w-full h-full flex flex-col items-center justify-center px-1 ${
+                      isKids ? 'gap-0.5 py-1' : ''
+                    } ${tile.isNew ? 'tile-anim-new' : ''} ${
+                      tile.mergedFrom ? 'tile-anim-merge' : ''
+                    } ${isFocused ? 'coach-spotlight-ring' : ''}`}
                   >
                     {/* Royal Throne Crown Badge */}
                     {isCrowned && (
                       <span
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center shadow-sm z-20"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center z-20"
                         style={{
                           background: 'var(--accent-gold)',
                           color: '#ffffff',
@@ -372,7 +394,7 @@ export function BoardStage() {
                     {/* Detective Spotlight Star Badge */}
                     {isFocused && (
                       <span
-                        className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded-full text-[10px] font-black shadow-sm z-20 flex items-center gap-0.5"
+                        className="absolute -top-2 -left-2 px-1.5 py-0.5 rounded-full text-[10px] font-black z-20 flex items-center gap-0.5"
                         style={{
                           background: 'var(--accent-gold)',
                           color: '#3f271b',
@@ -383,45 +405,27 @@ export function BoardStage() {
                       </span>
                     )}
 
-                    {/* Dessert Storybook Illustration (Standard Mode shows pure big number for classic feel) */}
+                    {/* Big Bold Classic-2048 Numbers on Clean Flat Candy Tiles */}
                     {isKids ? (
                       <>
-                        <div className="flex-1 w-full flex items-center justify-center min-h-0 pt-0.5">
-                          <img
-                            src={tier.assetPath}
-                            alt={`${tile.value} ${tier.name}`}
-                            className="w-[74%] h-[74%] max-h-full object-contain drop-shadow-[0_2px_3px_rgba(63,39,27,0.18)]"
-                            draggable={false}
-                          />
-                        </div>
-                        <div
-                          className={`tile-number-pill rounded-full px-2 py-0.5 font-black tabular-nums leading-none tracking-tight ${
-                            size === 3
-                              ? tile.value >= 1000
-                                ? 'text-sm sm:text-base'
-                                : 'text-base sm:text-lg'
-                              : tile.value >= 1000
-                                ? 'text-xs sm:text-sm'
-                                : 'text-sm sm:text-base'
-                          }`}
-                        >
-                          {tile.value}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
+                        <img
+                          src={tier.assetPath}
+                          alt={`${tile.value} ${tier.name}`}
+                          className="w-[46%] h-[46%] object-contain shrink-0"
+                          draggable={false}
+                        />
                         <span
-                          className={`tile-number-pill rounded-2xl px-3 py-1.5 font-black tabular-nums leading-none ${
-                            size === 3
-                              ? 'text-2xl sm:text-3xl'
-                              : tile.value >= 1000
-                                ? 'text-lg sm:text-xl'
-                                : 'text-xl sm:text-2xl'
-                          }`}
+                          className={`tile-num-text font-black tabular-nums ${getKidsNumberSizeClass(size, tile.value)}`}
                         >
                           {tile.value}
                         </span>
-                      </div>
+                      </>
+                    ) : (
+                      <span
+                        className={`tile-num-text font-black tabular-nums ${getStandardNumberSizeClass(size, tile.value)}`}
+                      >
+                        {tile.value}
+                      </span>
                     )}
                   </div>
                 </div>

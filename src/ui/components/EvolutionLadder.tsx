@@ -20,7 +20,7 @@ export function EvolutionLadder() {
 
   return (
     <section aria-label="甜点倍增进化梯" className="w-full max-w-4xl mx-auto px-3 sm:px-5 pb-1">
-      <div className="bakery-card rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+      <div className="bakery-card rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveModal('almanac')}
