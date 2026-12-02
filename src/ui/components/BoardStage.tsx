@@ -12,24 +12,24 @@ function getTileTierClass(value: number): string {
 
 function getKidsNumberSizeClass(size: 3 | 4, value: number): string {
   if (size === 3) {
-    if (value >= 1000) return 'text-[26px] sm:text-[30px]';
-    if (value >= 100) return 'text-[30px] sm:text-[36px]';
-    return 'text-[36px] sm:text-[42px]';
+    if (value >= 1000) return 'text-[26px] sm:text-[32px] lg:text-[38px]';
+    if (value >= 100) return 'text-[30px] sm:text-[38px] lg:text-[44px]';
+    return 'text-[36px] sm:text-[44px] lg:text-[52px]';
   }
-  if (value >= 1000) return 'text-[19px] sm:text-[22px]';
-  if (value >= 100) return 'text-[23px] sm:text-[26px]';
-  return 'text-[26px] sm:text-[32px]';
+  if (value >= 1000) return 'text-[19px] sm:text-[23px] lg:text-[26px]';
+  if (value >= 100) return 'text-[23px] sm:text-[28px] lg:text-[32px]';
+  return 'text-[26px] sm:text-[33px] lg:text-[38px]';
 }
 
 function getStandardNumberSizeClass(size: 3 | 4, value: number): string {
   if (size === 3) {
-    if (value >= 1000) return 'text-[34px] sm:text-[40px]';
-    if (value >= 100) return 'text-[42px] sm:text-[48px]';
-    return 'text-[52px] sm:text-[58px]';
+    if (value >= 1000) return 'text-[34px] sm:text-[42px] lg:text-[48px]';
+    if (value >= 100) return 'text-[42px] sm:text-[52px] lg:text-[60px]';
+    return 'text-[52px] sm:text-[62px] lg:text-[72px]';
   }
-  if (value >= 1000) return 'text-[24px] sm:text-[28px]';
-  if (value >= 100) return 'text-[30px] sm:text-[35px]';
-  return 'text-[38px] sm:text-[44px]';
+  if (value >= 1000) return 'text-[24px] sm:text-[30px] lg:text-[34px]';
+  if (value >= 100) return 'text-[30px] sm:text-[38px] lg:text-[44px]';
+  return 'text-[38px] sm:text-[46px] lg:text-[54px]';
 }
 
 interface DragFeedbackState {
@@ -217,7 +217,13 @@ export function BoardStage() {
   const showPreview = Boolean(previewSimulation?.changed);
 
   return (
-    <div className="w-full max-w-[360px] sm:max-w-[408px] mx-auto select-none">
+    <div
+      className={`w-full select-none shrink-0 ${
+        isKids
+          ? 'max-w-[380px] sm:max-w-[440px] lg:max-w-[min(520px,58vh)] xl:max-w-[min(560px,62vh)]'
+          : 'max-w-[380px] sm:max-w-[460px] lg:max-w-[min(540px,62vh)]'
+      }`}
+    >
       <div
         ref={trayRef}
         key={invalidMoveShakeNonce > 0 ? `tray-${invalidMoveShakeNonce}` : 'tray-base'}

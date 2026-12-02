@@ -34,7 +34,7 @@ export function TopBar() {
   const bestScore = stats.byDifficulty[settings.difficulty]?.bestScore ?? 0;
 
   return (
-    <header className="w-full max-w-4xl mx-auto px-3 sm:px-5 pt-2.5 pb-1.5 flex flex-col gap-2">
+    <header className="w-full flex flex-col gap-2.5">
       {/* Row 1: Brand + Mode Toggle + Utility Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">

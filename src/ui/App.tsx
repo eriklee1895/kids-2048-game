@@ -29,6 +29,7 @@ const KEY_TO_DIR: Record<string, Direction> = {
 
 export function App() {
   const theme = useGameStore((s) => s.settings.theme);
+  const isKids = useGameStore((s) => s.settings.experienceMode === 'kids');
 
   // Sync theme token attribute onto <html>
   useEffect(() => {
@@ -117,19 +118,31 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col pb-4">
-      <TopBar />
-      <EvolutionLadder />
+    <div className="min-h-screen w-full flex flex-col items-center justify-start lg:justify-center py-3 sm:py-5 lg:py-6 px-3 sm:px-6">
+      <div
+        className={`w-full mx-auto flex flex-col gap-3 lg:gap-4 ${
+          isKids ? 'max-w-[900px] xl:max-w-[960px]' : 'max-w-[600px] xl:max-w-[640px]'
+        }`}
+      >
+        <TopBar />
+        <EvolutionLadder />
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-5 pt-2 flex flex-col gap-2.5 justify-center">
-        {/* Desktop side-by-side layout (Board + DirectionPad) keeps everything crisp on one screen */}
-        <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-3.5 lg:gap-5">
-          <BoardStage />
-          <DirectionPad />
-        </div>
+        <main className="w-full flex flex-col gap-3 lg:gap-4">
+          {isKids ? (
+            <div className="w-full flex flex-col lg:flex-row items-center lg:items-stretch justify-between gap-4 lg:gap-6">
+              <BoardStage />
+              <DirectionPad />
+            </div>
+          ) : (
+            <div className="w-full flex flex-col items-center gap-3">
+              <BoardStage />
+              <DirectionPad />
+            </div>
+          )}
 
-        <BearCoachBar />
-      </main>
+          <BearCoachBar />
+        </main>
+      </div>
 
       {/* Modals */}
       <DojoModal />

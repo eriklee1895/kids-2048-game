@@ -103,7 +103,7 @@ export function DirectionPad() {
             handleDirectionPointer(dir, 'mouse');
           }
         }}
-        className="bakery-btn w-14 h-12 sm:w-16 sm:h-12 rounded-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer relative"
+        className="bakery-btn w-16 h-13 sm:w-[70px] sm:h-14 lg:w-[76px] lg:h-[60px] rounded-2xl flex flex-col items-center justify-center gap-0.5 cursor-pointer relative"
         style={{
           opacity: legal ? 1 : 0.38,
           borderColor: isPreviewing || isRecommended ? 'var(--accent-gold)' : 'var(--border-soft)',
@@ -122,16 +122,16 @@ export function DirectionPad() {
 
   if (!isKids) {
     return (
-      <div className="w-full max-w-[408px] mx-auto flex items-center justify-between gap-2 pt-1">
-        <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <div className="w-full max-w-[380px] sm:max-w-[460px] lg:max-w-[min(540px,62vh)] flex items-center justify-between gap-2 pt-1">
+        <p className="text-xs sm:text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
           使用方向键 / WASD 或在棋盘上滑动
         </p>
         <button
           type="button"
           onClick={() => newGame()}
-          className="bakery-btn px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="bakery-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" />
           新的一局
         </button>
       </div>
@@ -141,11 +141,11 @@ export function DirectionPad() {
   return (
     <section
       aria-label="先看再滑方向操控台"
-      className="w-full max-w-[408px] lg:max-w-[318px] mx-auto flex flex-col gap-2.5"
+      className="w-full max-w-[380px] sm:max-w-[440px] lg:max-w-none lg:flex-1 flex flex-col justify-between gap-3"
     >
       {/* Live Preview Commentary Pill */}
       <div
-        className="bakery-card rounded-2xl px-3 py-2 min-h-[46px] flex items-center justify-center text-center"
+        className="bakery-card rounded-2xl px-4 py-3 min-h-[54px] flex items-center justify-center text-center"
         style={{
           borderColor: previewSimulation?.leavesAnchorCorner
             ? 'var(--accent-danger)'
@@ -159,21 +159,21 @@ export function DirectionPad() {
               : 'var(--bg-card)',
         }}
       >
-        <p className="text-xs font-bold leading-snug">
+        <p className="text-xs sm:text-sm font-bold leading-snug">
           {previewSummary ??
             (settings.previewEnabled
-              ? '👀 把鼠标放在方向键上（或轻点一下），先看清甜点怎么滑！'
-              : '⚡ 独立心算挑战中：方向键 / 滑动直接出招，加油冲击「火眼金睛」勋章！')}
+              ? '👀 悬停方向键或轻拉烤盘，先看清甜点怎么滑！'
+              : '⚡ 独立心算挑战中：直接滑动出招，冲击「火眼金睛」勋章！')}
         </p>
       </div>
 
-      {/* Tactile Cross Directional Pad */}
-      <div className="bakery-card rounded-3xl p-3 flex flex-col items-center gap-2">
+      {/* Tactile Cross Directional Pad (stretches smoothly on desktop to balance board height) */}
+      <div className="bakery-card rounded-3xl p-4 lg:p-5 lg:flex-1 flex flex-col items-center justify-center gap-2.5 lg:gap-3">
         <div>{renderDirButton('up', ArrowUp, '向上滑')}</div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5 lg:gap-3">
           {renderDirButton('left', ArrowLeft, '向左滑')}
           <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center border text-[10px] font-extrabold text-center leading-tight px-1 whitespace-pre-line"
+            className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center border text-[11px] font-extrabold text-center leading-tight px-1 whitespace-pre-line"
             style={{
               background: 'var(--bg-card-soft)',
               borderColor: 'var(--border-soft)',
@@ -188,11 +188,11 @@ export function DirectionPad() {
       </div>
 
       {/* Kids Action Buttons Grid */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={() => requestCoachHint()}
-          className="px-3 py-2.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm transition-transform active:translate-y-0.5 text-white"
+          className="px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-transform active:scale-[0.98] text-white"
           style={{
             background:
               'linear-gradient(135deg, var(--accent-caramel) 0%, var(--accent-berry) 100%)',
@@ -206,13 +206,13 @@ export function DirectionPad() {
           type="button"
           onClick={() => undo()}
           disabled={history.length === 0}
-          className="bakery-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="bakery-btn px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Undo2 className="w-4 h-4" style={{ color: 'var(--accent-sky)' }} />
           时光倒流
           {history.length > 0 && (
             <span
-              className="text-[10px] px-1.5 rounded-full tabular-nums"
+              className="text-[11px] px-1.5 rounded-full tabular-nums"
               style={{
                 background: 'var(--accent-sky-soft)',
                 color: 'var(--accent-sky)',
@@ -226,7 +226,7 @@ export function DirectionPad() {
         <button
           type="button"
           onClick={() => setPreviewEnabled(!settings.previewEnabled)}
-          className="bakery-btn px-3 py-2 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="bakery-btn px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           style={
             settings.previewEnabled
               ? {
@@ -238,12 +238,12 @@ export function DirectionPad() {
         >
           {settings.previewEnabled ? (
             <>
-              <Eye className="w-3.5 h-3.5" style={{ color: 'var(--accent-mint)' }} />
+              <Eye className="w-4 h-4" style={{ color: 'var(--accent-mint)' }} />
               <span>预览：开</span>
             </>
           ) : (
             <>
-              <EyeOff className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+              <EyeOff className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
               <span>预览：关</span>
             </>
           )}
@@ -258,9 +258,9 @@ export function DirectionPad() {
               newGame();
             }
           }}
-          className="bakery-btn px-3 py-2 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="bakery-btn px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" />
           <span>{activeDojoPuzzle ? '重玩本关' : '重新开始'}</span>
         </button>
       </div>
